@@ -1,0 +1,149 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Teacher or candidate profile preferences including active province and target teaching post.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Display name of the teacher or candidate." },
+        "selectedProvince": { "type": "string", "description": "Active province code (e.g., KP, PUNJAB, SINDH, BALOCHISTAN, FEDERAL, AJK, GB)." },
+        "preferredPost": { "type": "string", "description": "Target teacher recruitment post (PST, CT, AT, TT, DM, SST, OTHER)." },
+        "schoolName": { "type": "string", "description": "Optional school or institution name used as default header on generated papers." },
+        "languageCode": { "type": "string", "description": "Preferred UI language code (EN or UR)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": ["userId", "displayName", "selectedProvince", "preferredPost", "createdAt", "updatedAt"]
+    },
+    "DigitalBook": {
+      "title": "DigitalBook",
+      "description": "Metadata for an uploaded and AI-digitized textbook.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "provinceCode": { "type": "string" },
+        "boardName": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "subject": { "type": "string" },
+        "language": { "type": "string" },
+        "sourceType": { "type": "string" },
+        "summary": { "type": "string" },
+        "chapterCount": { "type": "integer" },
+        "questionCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "provinceCode", "boardName", "gradeLevel", "subject", "language", "sourceType", "summary", "chapterCount", "questionCount", "createdAt", "updatedAt"]
+    },
+    "DigitalChapter": {
+      "title": "DigitalChapter",
+      "description": "Digitized chapter content, key study points, and structured question bank belonging to a DigitalBook.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "bookId": { "type": "string" },
+        "chapterNumber": { "type": "integer" },
+        "title": { "type": "string" },
+        "digitalText": { "type": "string" },
+        "keyPoints": { "type": "array", "description": "Concise bullet summary points." },
+        "mcqs": { "type": "array", "description": "Extracted multiple-choice questions." },
+        "shortQuestions": { "type": "array", "description": "Extracted short-answer questions." },
+        "longQuestions": { "type": "array", "description": "Extracted long/essay questions." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "bookId", "chapterNumber", "title", "digitalText", "keyPoints", "mcqs", "shortQuestions", "longQuestions", "createdAt", "updatedAt"]
+    },
+    "GeneratedPaper": {
+      "title": "GeneratedPaper",
+      "description": "A generated exam paper with MCQs, short and long questions, formatted paper text, and answer key.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "provinceCode": { "type": "string" },
+        "gradeLevel": { "type": "string" },
+        "subject": { "type": "string" },
+        "language": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "totalMarks": { "type": "integer" },
+        "mcqSection": { "type": "array" },
+        "shortSection": { "type": "array" },
+        "longSection": { "type": "array" },
+        "formattedPaperText": { "type": "string" },
+        "answerKeyText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "schoolName", "provinceCode", "gradeLevel", "subject", "language", "durationMinutes", "totalMarks", "mcqSection", "shortSection", "longSection", "formattedPaperText", "answerKeyText", "createdAt", "updatedAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Province-aligned study notes for school curriculum or teacher recruitment posts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "provinceCode": { "type": "string" },
+        "postCode": { "type": "string" },
+        "subject": { "type": "string" },
+        "language": { "type": "string" },
+        "summary": { "type": "string" },
+        "bulletPoints": { "type": "array" },
+        "fullContent": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "provinceCode", "postCode", "subject", "language", "summary", "bulletPoints", "fullContent", "createdAt", "updatedAt"]
+    },
+    "MockTestAttempt": {
+      "title": "MockTestAttempt",
+      "description": "Result record of a timed teacher recruitment or subject mock test.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "provinceCode": { "type": "string" },
+        "postCode": { "type": "string" },
+        "subject": { "type": "string" },
+        "totalQuestions": { "type": "integer" },
+        "correctCount": { "type": "integer" },
+        "scorePercent": { "type": "integer" },
+        "timeSpentSeconds": { "type": "integer" },
+        "weakTopics": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "provinceCode", "postCode", "subject", "totalQuestions", "correctCount", "scorePercent", "timeSpentSeconds", "weakTopics", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile and curriculum preferences."
+    },
+    "/users/{userId}/books/{bookId}": {
+      "schema": { "$ref": "#/entities/DigitalBook" },
+      "description": "User's uploaded and digitized textbooks."
+    },
+    "/users/{userId}/books/{bookId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/DigitalChapter" },
+      "description": "Digitized chapters and question banks inside a textbook."
+    },
+    "/users/{userId}/papers/{paperId}": {
+      "schema": { "$ref": "#/entities/GeneratedPaper" },
+      "description": "User's generated exam papers and answer keys."
+    },
+    "/users/{userId}/studyNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Curriculum-aligned study notes and teacher recruitment guides."
+    },
+    "/users/{userId}/mockAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/MockTestAttempt" },
+      "description": "Completed mock test scores and weak topic feedback."
+    }
+  }
+}

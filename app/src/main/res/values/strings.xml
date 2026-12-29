@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">PakNisab</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_books">Books</string>
+    <string name="nav_papers">Papers</string>
+    <string name="nav_prep">Prep &amp; Tests</string>
+    <string name="nav_home_ur">ہوم</string>
+    <string name="nav_books_ur">کتب</string>
+    <string name="nav_papers_ur">پیپرز</string>
+    <string name="nav_prep_ur">تیاری و ٹیسٹ</string>
+    <string name="select_province_label">Curriculum &amp; Province</string>
+    <string name="select_province_label_ur">نصاب اور صوبہ منتخب کریں</string>
+</resources>

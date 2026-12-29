@@ -1,0 +1,6 @@
+{
+  "name": "PakNisab",
+  "description": "Textbook digitization, smart exam paper generator, and Pakistan teacher recruitment prep (PST, CT, AT, TT, DM, SST) starting with Khyber Pakhtunkhwa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

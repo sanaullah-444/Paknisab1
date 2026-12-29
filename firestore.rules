@@ -1,0 +1,270 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function hasValidTimestampsOnCreate(data) {
+      return data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function hasValidTimestampsOnUpdate(data) {
+      return data.createdAt == existing().createdAt &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // --- Validation Helpers ---
+    function isValidProvinceCode(code) {
+      return code in ['KP', 'PUNJAB', 'SINDH', 'BALOCHISTAN', 'FEDERAL', 'AJK', 'GB'];
+    }
+
+    function isValidPostCode(code) {
+      return code in ['PST', 'CT', 'AT', 'TT', 'DM', 'SST', 'OTHER', 'GENERAL'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.selectedProvince is string && isValidProvinceCode(data.selectedProvince) &&
+             data.preferredPost is string && isValidPostCode(data.preferredPost) &&
+             (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120)) &&
+             (!('languageCode' in data) || (data.languageCode in ['EN', 'UR']));
+    }
+
+    function isValidDigitalBook(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.provinceCode is string && isValidProvinceCode(data.provinceCode) &&
+             data.boardName is string && data.boardName.size() >= 1 && data.boardName.size() <= 80 &&
+             data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 40 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 20 &&
+             data.sourceType is string && data.sourceType.size() >= 1 && data.sourceType.size() <= 30 &&
+             data.summary is string && data.summary.size() <= 2000 &&
+             data.chapterCount is int && data.chapterCount >= 0 && data.chapterCount <= 100 &&
+             data.questionCount is int && data.questionCount >= 0 && data.questionCount <= 1000;
+    }
+
+    function isValidDigitalChapter(data, userId, bookId) {
+      return data.userId is string && data.userId == userId &&
+             data.bookId is string && data.bookId == bookId &&
+             data.chapterNumber is int && data.chapterNumber >= 1 && data.chapterNumber <= 100 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.digitalText is string && data.digitalText.size() >= 1 && data.digitalText.size() <= 25000 &&
+             data.keyPoints is list && data.keyPoints.size() <= 25 &&
+             (data.keyPoints.size() == 0 || data.keyPoints[0] is string) &&
+             data.mcqs is list && data.mcqs.size() <= 30 &&
+             (data.mcqs.size() == 0 || data.mcqs[0] is map) &&
+             data.shortQuestions is list && data.shortQuestions.size() <= 20 &&
+             (data.shortQuestions.size() == 0 || data.shortQuestions[0] is map) &&
+             data.longQuestions is list && data.longQuestions.size() <= 10 &&
+             (data.longQuestions.size() == 0 || data.longQuestions[0] is map);
+    }
+
+    function isValidGeneratedPaper(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.schoolName is string && data.schoolName.size() <= 120 &&
+             data.provinceCode is string && isValidProvinceCode(data.provinceCode) &&
+             data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 40 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 20 &&
+             data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 300 &&
+             data.totalMarks is int && data.totalMarks >= 1 && data.totalMarks <= 500 &&
+             data.mcqSection is list && data.mcqSection.size() <= 60 &&
+             (data.mcqSection.size() == 0 || data.mcqSection[0] is map) &&
+             data.shortSection is list && data.shortSection.size() <= 30 &&
+             (data.shortSection.size() == 0 || data.shortSection[0] is map) &&
+             data.longSection is list && data.longSection.size() <= 15 &&
+             (data.longSection.size() == 0 || data.longSection[0] is map) &&
+             data.formattedPaperText is string && data.formattedPaperText.size() <= 30000 &&
+             data.answerKeyText is string && data.answerKeyText.size() <= 15000;
+    }
+
+    function isValidStudyNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.provinceCode is string && isValidProvinceCode(data.provinceCode) &&
+             data.postCode is string && isValidPostCode(data.postCode) &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 20 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1500 &&
+             data.bulletPoints is list && data.bulletPoints.size() <= 30 &&
+             (data.bulletPoints.size() == 0 || data.bulletPoints[0] is string) &&
+             data.fullContent is string && data.fullContent.size() >= 1 && data.fullContent.size() <= 25000;
+    }
+
+    function isValidMockAttempt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.provinceCode is string && isValidProvinceCode(data.provinceCode) &&
+             data.postCode is string && isValidPostCode(data.postCode) &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100 &&
+             data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.totalQuestions &&
+             data.scorePercent is int && data.scorePercent >= 0 && data.scorePercent <= 100 &&
+             data.timeSpentSeconds is int && data.timeSpentSeconds >= 0 && data.timeSpentSeconds <= 14400 &&
+             data.weakTopics is list && data.weakTopics.size() <= 15 &&
+             (data.weakTopics.size() == 0 || data.weakTopics[0] is string);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'selectedProvince', 'preferredPost', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'selectedProvince', 'preferredPost', 'schoolName', 'languageCode', 'createdAt', 'updatedAt']) &&
+                       hasValidTimestampsOnCreate(incoming()) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       hasValidTimestampsOnUpdate(incoming()) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'selectedProvince', 'preferredPost', 'schoolName', 'languageCode', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Digitized Textbooks
+      match /books/{bookId} {
+        allow get: if isOwner(userId) && isValidId(bookId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(bookId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'provinceCode', 'boardName', 'gradeLevel', 'subject', 'language', 'sourceType', 'summary', 'chapterCount', 'questionCount', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'provinceCode', 'boardName', 'gradeLevel', 'subject', 'language', 'sourceType', 'summary', 'chapterCount', 'questionCount', 'createdAt', 'updatedAt']) &&
+                         hasValidTimestampsOnCreate(incoming()) &&
+                         isValidDigitalBook(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(bookId) &&
+                         incoming().userId == existing().userId &&
+                         hasValidTimestampsOnUpdate(incoming()) &&
+                         isValidDigitalBook(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'chapterCount', 'questionCount', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(bookId);
+
+        // Digitized Chapters inside a Book
+        match /chapters/{chapterId} {
+          allow get: if isOwner(userId) && isValidId(bookId) && isValidId(chapterId);
+          allow list: if isOwner(userId) && isValidId(bookId);
+
+          allow create: if isOwner(userId) &&
+                           isValidId(bookId) &&
+                           isValidId(chapterId) &&
+                           exists(/databases/$(database)/documents/users/$(userId)/books/$(bookId)) &&
+                           incoming().keys().hasAll(['userId', 'bookId', 'chapterNumber', 'title', 'digitalText', 'keyPoints', 'mcqs', 'shortQuestions', 'longQuestions', 'createdAt', 'updatedAt']) &&
+                           incoming().keys().hasOnly(['userId', 'bookId', 'chapterNumber', 'title', 'digitalText', 'keyPoints', 'mcqs', 'shortQuestions', 'longQuestions', 'createdAt', 'updatedAt']) &&
+                           hasValidTimestampsOnCreate(incoming()) &&
+                           isValidDigitalChapter(incoming(), userId, bookId);
+
+          allow update: if isOwner(userId) &&
+                           isValidId(bookId) &&
+                           isValidId(chapterId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().bookId == existing().bookId &&
+                           hasValidTimestampsOnUpdate(incoming()) &&
+                           isValidDigitalChapter(incoming(), userId, bookId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'digitalText', 'keyPoints', 'mcqs', 'shortQuestions', 'longQuestions', 'updatedAt']);
+
+          allow delete: if isOwner(userId) && isValidId(bookId) && isValidId(chapterId);
+        }
+      }
+
+      // Generated Exam Papers
+      match /papers/{paperId} {
+        allow get: if isOwner(userId) && isValidId(paperId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(paperId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'schoolName', 'provinceCode', 'gradeLevel', 'subject', 'language', 'durationMinutes', 'totalMarks', 'mcqSection', 'shortSection', 'longSection', 'formattedPaperText', 'answerKeyText', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'schoolName', 'provinceCode', 'gradeLevel', 'subject', 'language', 'durationMinutes', 'totalMarks', 'mcqSection', 'shortSection', 'longSection', 'formattedPaperText', 'answerKeyText', 'createdAt', 'updatedAt']) &&
+                         hasValidTimestampsOnCreate(incoming()) &&
+                         isValidGeneratedPaper(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(paperId) &&
+                         incoming().userId == existing().userId &&
+                         hasValidTimestampsOnUpdate(incoming()) &&
+                         isValidGeneratedPaper(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'schoolName', 'formattedPaperText', 'answerKeyText', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(paperId);
+      }
+
+      // Study Notes (Curriculum & Teacher Recruitment)
+      match /studyNotes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'provinceCode', 'postCode', 'subject', 'language', 'summary', 'bulletPoints', 'fullContent', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'provinceCode', 'postCode', 'subject', 'language', 'summary', 'bulletPoints', 'fullContent', 'createdAt', 'updatedAt']) &&
+                         hasValidTimestampsOnCreate(incoming()) &&
+                         isValidStudyNote(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().userId == existing().userId &&
+                         hasValidTimestampsOnUpdate(incoming()) &&
+                         isValidStudyNote(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'bulletPoints', 'fullContent', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      // Mock Test Attempts
+      match /mockAttempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'provinceCode', 'postCode', 'subject', 'totalQuestions', 'correctCount', 'scorePercent', 'timeSpentSeconds', 'weakTopics', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'provinceCode', 'postCode', 'subject', 'totalQuestions', 'correctCount', 'scorePercent', 'timeSpentSeconds', 'weakTopics', 'createdAt', 'updatedAt']) &&
+                         hasValidTimestampsOnCreate(incoming()) &&
+                         isValidMockAttempt(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+    }
+  }
+}
